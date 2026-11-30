@@ -8,6 +8,13 @@ import {
     NEXT_OPTIONS_PARAM,
 } from './method-signature.js'
 
+// Session-starting calls bring their own credentials; holding them behind a stuck refresh would block sign-in
+const OWN_CREDENTIALS_ACTIONS = new Set([
+    'callback',
+    'register',
+    'resetPassword',
+])
+
 /**
  * Standard users-permissions auth routes, used as the fallback when the schema
  * API reports no auth routes (a real Strapi always registers these). Feeding
@@ -411,6 +418,10 @@ ${this.generateClientSideHelpers(emitted, authMode)}
                 ? `    return this._captureSession(await ${requestCall.trimStart()})`
                 : `    return ${requestCall.trimStart()}`
 
+        const ownCredentials = OWN_CREDENTIALS_ACTIONS.has(route.action)
+            ? ',\n      { ownCredentials: true }'
+            : ''
+
         const bodyBlock = hasBody
             ? requestExpr(`this.request<${returnType}>(
       url,
@@ -419,13 +430,13 @@ ${this.generateClientSideHelpers(emitted, authMode)}
         body: ${route.params.length > 0 ? 'JSON.stringify(data)' : 'data ? JSON.stringify(data) : undefined'},
       },
       nextOptions,
-      'Strapi Auth'
+      'Strapi Auth'${ownCredentials}
     )`)
             : requestExpr(`this.request<${returnType}>(
       url,
       ${route.method !== 'GET' ? `{ method: '${route.method}' }` : '{}'},
       nextOptions,
-      'Strapi Auth'
+      'Strapi Auth'${ownCredentials}
     )`)
 
         return `  /**
@@ -553,7 +564,7 @@ ${bodyBlock}
       path += search.startsWith("?") ? search : \`?\${search}\`
     }
     const url = \`\${this.config.baseURL}\${path}\`
-    return this._captureSession(await this.request<AuthResponse>(url, {}, nextOptions, "Strapi Auth"))
+    return this._captureSession(await this.request<AuthResponse>(url, {}, nextOptions, "Strapi Auth", { ownCredentials: true }))
   }`
     }
 
@@ -569,7 +580,8 @@ ${bodyBlock}
       url,
       {},
       nextOptions,
-      'Strapi Auth'
+      'Strapi Auth',
+      { ownCredentials: true }
     ))
   }`
     }
@@ -618,7 +630,8 @@ ${bodyBlock}
             const refresh = `  /**
    * Rotate the refresh token and obtain a new access token — call once on
    * app startup to bootstrap the session (e.g. after a page reload).
-   * Concurrent calls share a single in-flight request.
+   * Concurrent calls share a single in-flight request, and requests the
+   * session would authorize wait for it instead of going out anonymously.
    * Always attempts the request: unlike the automatic 401 handling it goes
    * through the dead-session latch (and lifts it on success), so use it to
    * resume a session started elsewhere, e.g. a login in another tab.
@@ -653,6 +666,7 @@ ${bodyBlock}
           url: '`${this.config.baseURL}/api/auth/logout`',
           init: "{ method: 'POST', ...(session.refreshToken && { body: JSON.stringify({ refreshToken: session.refreshToken }) }) }",
           errorPrefix: 'Strapi Auth',
+          ownCredentials: true,
       })}
     } catch {
       // Best-effort — local cleanup below is what matters.

@@ -758,4 +758,242 @@ describe('generated client session-auth runtime behaviour', () => {
         const last = backend.calls[backend.calls.length - 1]
         expect(authHeader(last.init)).toBe('Bearer A')
     })
+
+    describe('requests started while a refresh is in flight', () => {
+        function heldRefresh(): {
+            refresh: () => Promise<Response>
+            release: (r: Response) => void
+        } {
+            let release!: (r: Response) => void
+            const held = new Promise<Response>(res => {
+                release = res
+            })
+            return { refresh: () => held, release }
+        }
+        const tick = () => new Promise(r => setTimeout(r, 10))
+        const itemCalls = (calls: Captured[]) =>
+            calls.filter(c => c.url.startsWith('http://x/api/items'))
+
+        it('wait for the bootstrap refresh and go out with the new Bearer', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({
+                validTokens: ['B'],
+                refresh: gate.refresh,
+            })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            const bootstrap = client.auth.refresh()
+            const pending = Promise.all([
+                client.items.find(),
+                client.items.find(),
+                client.auth.me(),
+            ])
+            await tick()
+            expect(backend.calls.map(c => c.url)).toEqual([
+                'http://x/api/auth/refresh',
+            ])
+            gate.release(json({ jwt: 'B' }))
+            await expect(bootstrap).resolves.toBe(true)
+            await expect(pending).resolves.toEqual([[], [], { data: [] }])
+            expect(backend.refreshCalls()).toBe(1)
+            const sent = backend.calls.slice(1)
+            expect(sent).toHaveLength(3)
+            for (const c of sent) expect(authHeader(c.init)).toBe('Bearer B')
+        })
+
+        it('onRequest runs after the hold and sees the refreshed Bearer', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({
+                validTokens: ['B'],
+                refresh: gate.refresh,
+            })
+            const seen: (string | undefined)[] = []
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+                onRequest: (req: {
+                    url: string
+                    headers: Record<string, string>
+                }) => {
+                    if (req.url.includes('/api/items'))
+                        seen.push(req.headers['Authorization'])
+                },
+            })
+            void client.auth.refresh()
+            const pending = client.items.find()
+            await tick()
+            expect(seen).toEqual([])
+            gate.release(json({ jwt: 'B' }))
+            await pending
+            expect(seen).toEqual(['Bearer B'])
+        })
+
+        it('a failed refresh lets them go out anonymously, with no second refresh', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({ refresh: gate.refresh })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            const bootstrap = client.auth.refresh()
+            const pending = Promise.allSettled([
+                client.items.find(),
+                client.items.find(),
+            ])
+            await tick()
+            expect(itemCalls(backend.calls)).toHaveLength(0)
+            gate.release(unauthorized())
+            await expect(bootstrap).resolves.toBe(false)
+            const results = await pending
+            for (const r of results) {
+                expect(r).toMatchObject({
+                    status: 'rejected',
+                    reason: { status: 403 },
+                })
+            }
+            expect(backend.refreshCalls()).toBe(1)
+            for (const c of itemCalls(backend.calls))
+                expect(authHeader(c.init)).toBeUndefined()
+        })
+
+        it('a transient refresh failure releases them anonymously too', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            let refreshes = 0
+            const backend = fakeBackend({
+                refresh: () => {
+                    refreshes++
+                    return refreshes === 1
+                        ? gate.refresh()
+                        : json({ error: { status: 503 } }, 503)
+                },
+            })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            void client.auth.refresh()
+            const pending = client.items.find()
+            await tick()
+            gate.release(json({ error: { status: 503 } }, 503))
+            await expect(pending).rejects.toMatchObject({ status: 403 })
+            expect(authHeader(itemCalls(backend.calls)[0].init)).toBeUndefined()
+        })
+
+        it('a request carrying its own Authorization does not wait', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({
+                validTokens: ['MINE'],
+                refresh: gate.refresh,
+            })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            void client.auth.refresh()
+            await expect(
+                client.items.find(undefined, {
+                    headers: { authorization: 'Bearer MINE' },
+                }),
+            ).resolves.toEqual([])
+            gate.release(json({ jwt: 'B' }))
+        })
+
+        it('login and logout are not held behind the refresh', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({
+                validTokens: ['A'],
+                login: () => json({ jwt: 'A', user: { id: 1 } }),
+                refresh: gate.refresh,
+            })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            void client.auth.refresh()
+            await client.auth.login({ identifier: 'u', password: 'p' })
+            await client.items.find()
+            await client.auth.logout()
+            expect(backend.calls.map(c => c.url)).toEqual([
+                'http://x/api/auth/refresh',
+                'http://x/api/auth/local',
+                'http://x/api/items',
+                'http://x/api/auth/logout',
+            ])
+            gate.release(json({ jwt: 'B' }))
+        })
+
+        it('no refresh in flight: a request goes out at once', async () => {
+            inBrowser()
+            const backend = fakeBackend({})
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            void client.items.find().catch(() => undefined)
+            await Promise.resolve()
+            expect(itemCalls(backend.calls)).toHaveLength(1)
+            expect(backend.refreshCalls()).toBe(0)
+        })
+
+        it('the dead-session latch: nothing waits for an explicit refresh after logout', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({ refresh: gate.refresh })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            await client.auth.clearToken()
+            void client.auth.refresh()
+            await expect(client.items.find()).rejects.toMatchObject({
+                status: 403,
+            })
+            gate.release(unauthorized())
+        })
+
+        it('config.timeout bounds the hold', async () => {
+            inBrowser()
+            const gate = heldRefresh()
+            const backend = fakeBackend({ refresh: gate.refresh })
+            const abortAware = (async (url: string, init?: RequestInit) => {
+                if (init?.signal?.aborted)
+                    throw new DOMException('aborted', 'AbortError')
+                return backend.fetch(url, init)
+            }) as typeof fetch
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: abortAware,
+                timeout: 20,
+            })
+            void client.auth.refresh()
+            await expect(client.items.find()).rejects.toMatchObject({
+                name: 'StrapiConnectionError',
+            })
+            expect(itemCalls(backend.calls)).toHaveLength(0)
+            gate.release(unauthorized())
+        })
+
+        it('in Node without tokenStorage requests never wait for a refresh', async () => {
+            const gate = heldRefresh()
+            const backend = fakeBackend({ refresh: gate.refresh })
+            const client = new RefreshClient({
+                baseURL: 'http://x',
+                fetch: backend.fetch,
+            })
+            void client.auth.refresh()
+            await expect(client.items.find()).rejects.toMatchObject({
+                status: 403,
+            })
+            expect(backend.refreshCalls()).toBe(1)
+            gate.release(json({ jwt: 'B' }))
+        })
+    })
 })

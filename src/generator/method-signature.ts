@@ -70,6 +70,8 @@ export interface RequestCallSpec {
     init?: string
     /** Error-message prefix, when the caller emits one. */
     errorPrefix?: string
+    /** The call carries its own credentials and must not wait for an in-flight session refresh; needs `errorPrefix`. */
+    ownCredentials?: boolean
 }
 
 /**
@@ -84,6 +86,9 @@ export function buildRequestCall(spec: RequestCallSpec): string {
         spec.init ?? '{}',
         NEXT_OPTIONS_ARG,
         ...(spec.errorPrefix ? [`'${spec.errorPrefix}'`] : []),
+        ...(spec.errorPrefix && spec.ownCredentials
+            ? ['{ ownCredentials: true }']
+            : []),
     ]
 
     return `this.request<${spec.responseType}>(${args.join(', ')})`

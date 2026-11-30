@@ -57,7 +57,8 @@ export default {
 ### What the client does in refresh mode
 
 - **Access token in memory.** Auth responses that carry a `jwt` (`login`, `register`, OAuth `callback`, `resetPassword`, `changePassword`, `confirmEmail`) store it on the client instance automatically. It is sent as `Authorization: Bearer` on every request and never touches `localStorage`.
-- **Transparent refresh on 401/403.** When a request sent with the session's own token fails with 401 (expired access token), the client performs `POST /api/auth/refresh` and retries the original request once. The same happens for a **403 on a fully anonymous request** — that is what Strapi actually returns when a protected route is hit with no credentials (the anonymous caller authenticates as the public role and gets `ForbiddenError`, never 401), and it is exactly the page-reload bootstrap case: access token gone from memory, refresh cookie still alive. Concurrent failures share a single in-flight refresh (single-flight). If the refresh fails, the session is dropped and the original error propagates — your `onError` hook fires as usual. A 403 under any Bearer is an honest permission error and always passes through untouched.
+- **Requests wait for an in-flight refresh.** While a refresh is on the wire and there is no access token in memory, a request the session would authorize is held until the refresh settles, then goes out with the fresh token — or anonymously, exactly as before, if the refresh failed. Requests that carry their own `Authorization` (in `headers` or `nextOptions.headers`) and the session-starting calls (`login`, `register`, OAuth `callback`, `resetPassword`, `confirmEmail`, `logout`) never wait. With no refresh in flight, or once the session is latched dead, nothing waits. `timeout` covers the wait.
+- **Transparent refresh on 401/403.** When a request sent with the session's own token fails with 401 (expired access token), the client performs `POST /api/auth/refresh` and retries the original request once. The same happens for a **403 on a fully anonymous request** — that is what Strapi actually returns when a protected route is hit with no credentials (the anonymous caller authenticates as the public role and gets `ForbiddenError`, never 401). On a page reload (access token gone from memory, refresh cookie still alive) this is only the fallback for a request sent before any refresh started; the intended path is an explicit `auth.refresh()` at startup, see [Setup](#setup). Concurrent failures share a single in-flight refresh (single-flight). If the refresh fails, the session is dropped and the original error propagates — your `onError` hook fires as usual. A 403 under any Bearer is an honest permission error and always passes through untouched.
 - **Dead-session latch.** Once the server definitively rejects a refresh (a 4xx other than 408 or 429) — or after `logout()`/`clearToken()` — the automatic refresh goes quiet instead of re-hitting the backend on every subsequent 401/403. A successful `login()` or an explicit `auth.refresh()` lifts the latch (call `refresh()` to resume a session started in another tab). Transient failures (5xx, 408, 429, network errors) never latch and never drop the tokens.
 - **Race-safe.** A refresh that is already on the wire when you `login()` or `logout()` cannot override them: its late outcome is discarded, so a sign-out never gets resurrected by a stray refresh success, and a fresh login never gets wiped by a stale refresh rejection.
 - **Browser-only by default.** The entire session flow — token capture, Bearer injection, automatic refresh — is inert in Node unless you pass a `tokenStorage` (see [Persisting the session](#persisting-the-session-react-native-and-other-apps)). There is no cookie jar for a cookie-based refresh, and silently storing tokens on a client instance that may be shared across requests (e.g. a module-level singleton in Next.js) would leak one user's session into another's requests. An explicit `auth.refresh()` still performs the request and reports the result, but stores nothing outside the browser. Server-side code should keep using long-lived API tokens via `token` (or explicit `setToken`).
@@ -75,13 +76,15 @@ const strapi = new StrapiClient({
 })
 ```
 
-Bootstrap the session once on app load — after a page reload the in-memory access token is gone, but the cookie can mint a new one:
+Bootstrap the session once on app load — after a page reload the in-memory access token is gone, but the cookie can mint a new one. If the app knows a session cookie exists (e.g. the server saw it), call `auth.refresh()` before the first requests:
 
 ```typescript
 const isLoggedIn = await strapi.auth.refresh()
 // true  → session restored, requests are authenticated
 // false → no live session, show the login screen
 ```
+
+You don't have to await it before rendering: requests that components start while the refresh is in flight are held and go out with the new token, so the page makes no anonymous calls that would 403 and retry. The cookie is httpOnly, so the client cannot see it and does not start this refresh by itself; without the call, the anonymous-403 retry still recovers each request, at the cost of an extra round trip.
 
 The rest is transparent:
 

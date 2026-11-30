@@ -118,7 +118,7 @@ await strapi.articles.find() // expired token? refreshed & retried transparently
 await strapi.auth.logout() // revoke the session server-side
 ```
 
-On a 401 — or a 403 from an anonymous request, which is what Strapi actually answers when a protected route is hit with no credentials (the page-reload bootstrap case) — the client performs a single-flight `POST /api/auth/refresh` and retries the request once; a dead session surfaces the original error. The flow is browser-only (server-side code keeps using API tokens) and steps aside whenever you manage the `Authorization` header yourself. Legacy backends are untouched — the generated client behaves exactly as before. See [Authentication](https://boxlab-ltd.github.io/strapi-typed-client/advanced/authentication) for details.
+After a page reload the access token is gone from memory while the refresh cookie is still alive. If your app knows a session cookie exists, call `auth.refresh()` before the first requests: requests started while that refresh is in flight are held automatically and go out with the fresh token (or anonymously, if the refresh fails). As a fallback, on a 401 — or a 403 from an anonymous request, which is what Strapi actually answers when a protected route is hit with no credentials — the client performs a single-flight `POST /api/auth/refresh` and retries the request once; a dead session surfaces the original error. The flow is browser-only (server-side code keeps using API tokens) and steps aside whenever you manage the `Authorization` header yourself. Legacy backends are untouched — the generated client behaves exactly as before. See [Authentication](https://boxlab-ltd.github.io/strapi-typed-client/advanced/authentication) for details.
 
 ## Requirements
 

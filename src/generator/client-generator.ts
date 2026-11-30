@@ -1268,16 +1268,44 @@ class BaseAPI {
     }
   }
 
+  // Without the hold, queries started during the page-load refresh go out anonymous, 403, and retry.
+  private async _holdForRefresh(signal: AbortSignal | null | undefined): Promise<void> {
+    const session = getAuthSession(this.config)
+    const pending = session.refreshPromise
+    if (!pending || session.accessToken || session.dead || signal?.aborted) return
+    await new Promise<void>(resolve => {
+      pending.then(() => resolve(), () => resolve())
+      signal?.addEventListener('abort', () => resolve(), { once: true })
+    })
+  }
+
   protected async request<R>(
     url: string,
     options: RequestOptions = {},
     nextOptions?: NextOptions,
     errorPrefix = 'Strapi API',
-    _isRetry = false
+    // ownCredentials: login/logout and the like must be able to overtake an in-flight refresh
+    _flags: { retry?: boolean; ownCredentials?: boolean } = {}
   ): Promise<R> {
     const fetchFn = this.config.fetch || globalThis.fetch
     // Kept for the post-refresh retry — \`url\` may be mutated by onRequest.
     const originalUrl = url
+
+    // Armed before the refresh hold below, so config.timeout bounds the hold too.
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    let timeoutSignal: AbortSignal | undefined
+    if (this.config.timeout) {
+      const controller = new AbortController()
+      timeoutSignal = controller.signal
+      timeoutId = setTimeout(() => controller.abort(), this.config.timeout)
+    }
+
+    const callerAuth =
+      authHeaderValues((options.headers ?? {}) as Record<string, string>).length > 0 ||
+      authHeaderValues((nextOptions?.headers ?? {}) as Record<string, string>).length > 0
+    if (!_flags.ownCredentials && !callerAuth && this._sessionEnabled()) {
+      await this._holdForRefresh(timeoutSignal ?? options.signal)
+    }
 
     const headers: Record<string, string> = {
       ...options.headers as Record<string, string>,
@@ -1338,13 +1366,7 @@ class BaseAPI {
       }
     }
 
-    // Timeout support via AbortController
-    let timeoutId: ReturnType<typeof setTimeout> | undefined
-    if (this.config.timeout) {
-      const controller = new AbortController()
-      fetchOptions.signal = controller.signal
-      timeoutId = setTimeout(() => controller.abort(), this.config.timeout)
-    }
+    if (timeoutSignal) fetchOptions.signal = timeoutSignal
 
     // onRequest interceptor — mutate/replace the outgoing request before fetch
     if (this.config.onRequest) {
@@ -1443,7 +1465,8 @@ class BaseAPI {
       // Two trigger statuses, matching Strapi's semantics: 401 means
       // "credentials were provided and are invalid" (expired session
       // Bearer); 403 on a FULLY anonymous request is the page-load
-      // bootstrap case — an anonymous caller authenticates as the public
+      // bootstrap fallback, for a request sent before any refresh started
+      // (later ones are held above) — an anonymous caller authenticates as the public
       // role and a protected route answers ForbiddenError, never 401. A
       // 403 under any Bearer is an honest permission error and passes.
       const sentAuthValues = authHeaderValues(
@@ -1460,7 +1483,7 @@ class BaseAPI {
           : response.status === 403 && sentAuthValues.length === 0
       if (
         refreshTrigger &&
-        !_isRetry &&
+        !_flags.retry &&
         this._sessionEnabled() &&
         // dead-session latch: don't re-hit the backend on every 401/403 once
         // a refresh was definitively rejected; login or auth.refresh() lifts it
@@ -1468,7 +1491,7 @@ class BaseAPI {
       ) {
         const refreshed = await this._refreshSession()
         if (refreshed) {
-          return this.request<R>(originalUrl, options, nextOptions, errorPrefix, true)
+          return this.request<R>(originalUrl, options, nextOptions, errorPrefix, { ..._flags, retry: true })
         }
       }
 

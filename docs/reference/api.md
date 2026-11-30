@@ -410,7 +410,8 @@ When the backend runs users-permissions with `jwtManagement: 'refresh'` (Strapi 
 
 ```ts
 // Rotate the refresh token and obtain a new access token.
-// Call once on app startup to bootstrap the session.
+// Call once on app startup to bootstrap the session; requests started
+// while it is in flight wait for it and carry the new token.
 auth.refresh(): Promise<boolean>
 
 // Revoke the server-side session, then clear the in-memory tokens.
@@ -431,7 +432,7 @@ auth.revokeSession(sessionId: string): Promise<RevokeSessionResponse>
 // → { data: {} }
 ```
 
-Access tokens from `login`/`register`/etc. are stored in memory automatically, and requests that fail with 401 — or with 403 when sent anonymously, which is how Strapi answers a protected route hit with no credentials (the page-reload bootstrap case) — are retried once after a transparent single-flight refresh. See [Authentication → Session Auth](/advanced/authentication#session-auth-refresh-tokens-strapi-5-43) for the full flow.
+Access tokens from `login`/`register`/etc. are stored in memory automatically. While a refresh is in flight and no access token is in memory, requests the session would authorize wait for it (requests with their own `Authorization` and the login/logout calls don't). As a fallback, requests that fail with 401 — or with 403 when sent anonymously, which is how Strapi answers a protected route hit with no credentials — are retried once after a transparent single-flight refresh. See [Authentication → Session Auth](/advanced/authentication#session-auth-refresh-tokens-strapi-5-43) for the full flow.
 
 ## QueryParams
 
