@@ -1475,9 +1475,9 @@
   integrity sha512-83yeghZ2xxin3Nj8z1NMd/NCuca+gsYXswywDy5bHvwlWL8tpTQmzGeUuHd9FC3E/SBEMvzJRwWEOz5gGes9Qg==
 
 "@strapi/design-system@^2.0.0":
-  version "2.4.0"
-  resolved "https://registry.yarnpkg.com/@strapi/design-system/-/design-system-2.4.0.tgz#bbc8d3c06a7138379c23c4125149d7f582b19c0f"
-  integrity sha512-jsCs9x8VS7seTEnanntdcXjZVzHDdOWr1S0ajDmGuUXSrPzqZ719HaoFqDdeO3lqbyPtsRaOMRtiN/BEzM2XJQ==
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/design-system/-/design-system-2.5.0.tgz#9ab8e58ee731759658895ac9939b62cf1eee5e72"
+  integrity sha512-RPKu3IjbBwjIewbrl1egs0DMYn/1Ie6kK+Np/tVggfRzD6uMLEgZTo10QLeCGT3mWhHgp8YtItyNAJZjYBLy6Q==
   dependencies:
     "@base-ui/react" "1.7.0"
     "@codemirror/lang-json" "6.0.1"
@@ -1504,7 +1504,7 @@
     "@radix-ui/react-tabs" "1.1.2"
     "@radix-ui/react-tooltip" "1.1.7"
     "@radix-ui/react-use-callback-ref" "1.1.0"
-    "@strapi/ui-primitives" "2.4.0"
+    "@strapi/ui-primitives" "2.5.0"
     "@tanstack/react-virtual" "^3.10.8"
     "@uiw/react-codemirror" "4.22.2"
     class-variance-authority "0.7.1"
@@ -1515,14 +1515,14 @@
     tailwindcss "4.3.3"
 
 "@strapi/icons@^2.0.0":
-  version "2.4.0"
-  resolved "https://registry.yarnpkg.com/@strapi/icons/-/icons-2.4.0.tgz#69037b4f23e1277bdf0c3d3fafb661ec224e4545"
-  integrity sha512-HybhnCTj1/t1rqmcMDuRk3DsDKuVjjAJQvuHqOWa6/2Xdp6q+tSYU8Q3Ho0uM3w0Bpbdg88VPJqVVj+RknZdug==
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/icons/-/icons-2.5.0.tgz#2d64b26b59aeee6741261a808d007a77a82d77a7"
+  integrity sha512-k+SAcV5m1hzrSCePt3f5fdAg+70Ug0JzSuHQ2XsgEC/93IHvycE/XFRSkmAwa+9HyDIh/HsrHSbZRvOUzTM+9w==
 
-"@strapi/ui-primitives@2.4.0":
-  version "2.4.0"
-  resolved "https://registry.yarnpkg.com/@strapi/ui-primitives/-/ui-primitives-2.4.0.tgz#06ba6e93777ab7959f01057a483a48f5b4371e61"
-  integrity sha512-zTP2is41unUBfmBs5qANxyIZOe/WLdxrqGkGaK3msNvDbj4oQaotyYPfUKFm3z5jlOVvn5sohRHpZok8afn9Rw==
+"@strapi/ui-primitives@2.5.0":
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/ui-primitives/-/ui-primitives-2.5.0.tgz#1fbc73dee1a0be607be1a34fbf7ee95bb213be3f"
+  integrity sha512-VGYxy7YrhMnRBWgdKEvHOEqi+5ZBDe3JvQRTwPLr56D0UxbdnNEAIRwahsduGPXM7A+hLf0qmPR8jqs+9mX8Pw==
   dependencies:
     "@radix-ui/number" "1.1.0"
     "@radix-ui/primitive" "1.1.1"
@@ -2819,13 +2819,13 @@ linkify-it@^5.0.1:
     uc.micro "^2.0.0"
 
 lint-staged@^17.0.8:
-  version "17.6.2"
-  resolved "https://registry.yarnpkg.com/lint-staged/-/lint-staged-17.6.2.tgz#39624370bff9865b66d00fafff2cef2eafe845fa"
-  integrity sha512-c/JaXaXmleubmKUwwp4OAcq55RV9Z3HTUNdqdqPh2srtmP9Of3bcR6o00GoWDUye+9JhMuoYkhYqAVPIOZKcsw==
+  version "17.6.3"
+  resolved "https://registry.yarnpkg.com/lint-staged/-/lint-staged-17.6.3.tgz#60705d85fe36e7a404da1f7134a3f71105eea61f"
+  integrity sha512-MuBskhLFmGK37UlEVMRS5GrMEE3lDZsnCuI9jF0zlxJ+sTSeNiTKaPcx3ewVmAHYXQmrQZapeVuC1RMpDARWsQ==
   dependencies:
     picomatch "^4.0.7"
     string-argv "^0.4.0"
-    tinyexec "^1.3.1"
+    tinyexec "^1.4.0"
   optionalDependencies:
     yaml "^2.9.1"
 
@@ -3321,9 +3321,9 @@ prelude-ls@^1.2.1:
   integrity sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==
 
 prettier@^3.0.0:
-  version "3.10.1"
-  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.10.1.tgz#00b1c1872f9650ec22093d5bdafdca0fe6760f77"
-  integrity sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==
+  version "3.10.2"
+  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.10.2.tgz#b5cecbafb490b54f749723ca735ee3407a5834c9"
+  integrity sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==
 
 pretty-bytes@^7.2.0:
   version "7.2.0"
@@ -3679,10 +3679,10 @@ tinybench@^6.2.3:
   resolved "https://registry.yarnpkg.com/tinybench/-/tinybench-6.2.5.tgz#b7be4ab85a6a2d82f32ecaeea5e76a3a7cfb1b9c"
   integrity sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==
 
-tinyexec@^1.3.1:
-  version "1.3.1"
-  resolved "https://registry.yarnpkg.com/tinyexec/-/tinyexec-1.3.1.tgz#16a2e3c6e23fafce72640e678e651db36145b9c6"
-  integrity sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==
+tinyexec@^1.3.1, tinyexec@^1.4.0:
+  version "1.5.1"
+  resolved "https://registry.yarnpkg.com/tinyexec/-/tinyexec-1.5.1.tgz#e82b1a23469fd53ea259c55b0c3fca77c539f234"
+  integrity sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==
 
 tinyglobby@^0.2.14, tinyglobby@^0.2.15, tinyglobby@^0.2.17:
   version "0.2.17"
