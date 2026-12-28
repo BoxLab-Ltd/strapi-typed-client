@@ -1564,12 +1564,12 @@
   resolved "https://registry.yarnpkg.com/@tanstack/virtual-core/-/virtual-core-3.13.18.tgz#586e3c1fe08547ee6abf87e8fb7c99087b9c47ff"
   integrity sha512-Mx86Hqu1k39icq2Zusq+Ey2J6dDWTjDvEv43PJtRCoEYTLyfaPnxIQ6iy7YAOK0NV/qOEmZQ/uCufrppZxTgcg==
 
-"@ts-morph/common@~0.29.0":
-  version "0.29.0"
-  resolved "https://registry.yarnpkg.com/@ts-morph/common/-/common-0.29.0.tgz#bb1ed737f309c8270bb2e92207066343c1302ae2"
-  integrity sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==
+"@ts-morph/common@~0.30.0":
+  version "0.30.0"
+  resolved "https://registry.yarnpkg.com/@ts-morph/common/-/common-0.30.0.tgz#08049d58fc8c050b7830ea83ad5b17d3c30547cc"
+  integrity sha512-Hs2ZnPep+xX/q0bVp8kM5pqUuZ6SxEXYN4eSet71lQmTS+ydtMt8/klZfsHC16oGCnErzqyAcrVLK42UmoOJHg==
   dependencies:
-    minimatch "^10.0.1"
+    minimatch "^11.0.1"
     path-browserify "^1.0.1"
     tinyglobby "^0.2.14"
 
@@ -3190,7 +3190,7 @@ millify@^6.1.0:
   dependencies:
     yargs "^17.0.1"
 
-minimatch@>=10.2.3, minimatch@^10.0.1, minimatch@^11.0.1, minimatch@^11.0.5:
+minimatch@>=10.2.3, minimatch@^11.0.1, minimatch@^11.0.5:
   version "10.2.4"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-10.2.4.tgz#465b3accbd0218b8281f5301e27cedc697f96fde"
   integrity sha512-oRjTw/97aTBN0RHbYCdtF1MQfvusSIBQM0IZEgzl6426+8jSC0nF1a/GmnVLpfB9yyr6g6FTqWqiZVbxrtaCIg==
@@ -3713,12 +3713,12 @@ ts-api-utils@^2.5.0:
   resolved "https://registry.yarnpkg.com/ts-api-utils/-/ts-api-utils-2.5.0.tgz#4acd4a155e22734990a5ed1fe9e97f113bcb37c1"
   integrity sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==
 
-ts-morph@^28.0.0:
-  version "28.0.0"
-  resolved "https://registry.yarnpkg.com/ts-morph/-/ts-morph-28.0.0.tgz#cd3ebdf89742a32b06ea7327df6445364ee26631"
-  integrity sha512-Wp3tnZ2bzwxyTZMtgWVzXDfm7lB1Drz+y9DmmYH/L702PQhPyVrp3pkou3yIz4qjS14GY9kcpmLiOOMvl8oG1g==
+ts-morph@^29.1.1:
+  version "29.1.1"
+  resolved "https://registry.yarnpkg.com/ts-morph/-/ts-morph-29.1.1.tgz#379f560cd54bf5764aa72ecba558af36f4b60f5e"
+  integrity sha512-kMrxKeOU/Uo4lqv6nieSW62h3QjYGT712tt9s/9ipszFbQeG5MFceFi6W1zK8+f3z/mXPmvDZlO/JIgbEYMZfg==
   dependencies:
-    "@ts-morph/common" "~0.29.0"
+    "@ts-morph/common" "~0.30.0"
     code-block-writer "^13.0.3"
 
 tslib@^2.0.0, tslib@^2.1.0, tslib@^2.4.0, tslib@^2.8.0:
